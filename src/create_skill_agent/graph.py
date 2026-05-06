@@ -52,7 +52,17 @@ def build_graph(
     return builder.compile(checkpointer=checkpointer)
 
 
-# `langgraph.json` references this `build_graph` factory by name, so the graph
+def make_graph():
+    """Zero-arg factory for `langgraph.json`.
+
+    The platform's factory classifier only accepts parameters typed as
+    `ServerRuntime` / `RunnableConfig`, so we expose a no-arg wrapper here and
+    keep `build_graph(model=..., checkpointer=...)` for tests.
+    """
+    return build_graph()
+
+
+# `langgraph.json` references this `make_graph` factory by name, so the graph
 # (and its underlying model client) is only constructed when the platform
 # starts a run. Importing this module at test time does NOT trigger a model
 # build, which keeps `pytest` runnable without an API key.
