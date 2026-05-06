@@ -1,0 +1,7 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "create_skill": "./src/create_skill_agent/graph.py:build_graph"
+  },
+  "env": ".env"
+}
