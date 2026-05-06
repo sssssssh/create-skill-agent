@@ -33,7 +33,7 @@ def build_graph(
     """
     if model is None:
         cfg = load_config()
-        model = make_model(cfg.model_name)
+        model = make_model(cfg.model_name, base_url=cfg.base_url, api_key=cfg.api_key)
 
     interview_sg = build_interview_subgraph(model)
     review_sg = build_review_subgraph(model)

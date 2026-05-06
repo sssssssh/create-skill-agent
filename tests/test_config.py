@@ -25,3 +25,20 @@ def test_load_config_empty_output_dir_normalized_to_none(monkeypatch):
     monkeypatch.setenv("SKILL_AGENT_OUTPUT_DIR", "")
     cfg = load_config()
     assert cfg.output_dir is None
+
+
+def test_load_config_base_url_and_api_key(monkeypatch):
+    monkeypatch.setenv("SKILL_AGENT_MODEL", "openai:deepseek-chat")
+    monkeypatch.setenv("SKILL_AGENT_BASE_URL", "https://api.deepseek.com/v1")
+    monkeypatch.setenv("SKILL_AGENT_API_KEY", "sk-fake")
+    cfg = load_config()
+    assert cfg.base_url == "https://api.deepseek.com/v1"
+    assert cfg.api_key == "sk-fake"
+
+
+def test_load_config_base_url_default_none(monkeypatch):
+    monkeypatch.delenv("SKILL_AGENT_BASE_URL", raising=False)
+    monkeypatch.delenv("SKILL_AGENT_API_KEY", raising=False)
+    cfg = load_config()
+    assert cfg.base_url is None
+    assert cfg.api_key is None

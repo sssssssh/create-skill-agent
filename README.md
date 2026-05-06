@@ -11,9 +11,25 @@ Exposed as a LangGraph Server endpoint.
 python3.13 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
-cp .env.example .env  # set ANTHROPIC_API_KEY
+cp .env.example .env   # uncomment your provider block, fill in the key
 langgraph dev
 ```
+
+### Model providers
+
+The agent uses LangChain's `init_chat_model` so any provider it supports works.
+Set `SKILL_AGENT_MODEL` to a `provider:model` string. For OpenAI-protocol-compatible
+providers (DeepSeek, Together, vLLM, OpenRouter, ...), set:
+
+```
+SKILL_AGENT_MODEL=openai:<their-model-id>
+SKILL_AGENT_BASE_URL=<their-endpoint>
+SKILL_AGENT_API_KEY=<their-key>
+```
+
+For native Anthropic / OpenAI, set the standard provider env var
+(`ANTHROPIC_API_KEY` / `OPENAI_API_KEY`) and leave `SKILL_AGENT_BASE_URL` /
+`SKILL_AGENT_API_KEY` unset.
 
 The server runs at `http://localhost:2024` with assistant id `create_skill`.
 See `docs/superpowers/specs/2026-05-06-create-skill-agent-design.md` for the full design,

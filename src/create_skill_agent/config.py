@@ -14,6 +14,13 @@ class AgentConfig:
     model_name: str
     output_dir: str | None
     max_revisions: int
+    # Optional overrides for OpenAI-protocol-compatible providers
+    # (DeepSeek, Together, vLLM, OpenRouter, etc.). When set, they are
+    # forwarded to `init_chat_model` and override the provider SDK's default
+    # endpoint. Leaving them unset uses the provider SDK's normal env vars
+    # (e.g. OPENAI_API_KEY, ANTHROPIC_API_KEY) and default base URL.
+    base_url: str | None
+    api_key: str | None
 
 
 def load_config() -> AgentConfig:
@@ -23,4 +30,6 @@ def load_config() -> AgentConfig:
         max_revisions=int(
             os.environ.get("SKILL_AGENT_MAX_REVISIONS", DEFAULT_MAX_REVISIONS)
         ),
+        base_url=os.environ.get("SKILL_AGENT_BASE_URL") or None,
+        api_key=os.environ.get("SKILL_AGENT_API_KEY") or None,
     )
