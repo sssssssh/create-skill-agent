@@ -14,7 +14,7 @@ import json
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
-from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
@@ -30,7 +30,16 @@ from create_skill_agent.tools import (
 )
 
 
-def build_review_subgraph(model: BaseChatModel):
+def build_review_subgraph(
+    model: BaseChatModel,
+    *,
+    checkpointer: BaseCheckpointSaver | None = None,
+):
+    """Build the review subgraph.
+
+    See `build_interview_subgraph` for the rationale on the optional
+    `checkpointer` kwarg (default `None` to inherit from a parent graph).
+    """
     classifier = model.bind_tools([ApproveArgs, RequestRevisionArgs])
     reviser = model.bind_tools([ProduceSkillFilesArgs])
     classify_system = SystemMessage(content=load_prompt("classify_system"))
@@ -124,4 +133,4 @@ def build_review_subgraph(model: BaseChatModel):
         {END: END, "revise": "revise"},
     )
     builder.add_edge("revise", "present_and_wait")
-    return builder.compile(checkpointer=InMemorySaver())
+    return builder.compile(checkpointer=checkpointer)

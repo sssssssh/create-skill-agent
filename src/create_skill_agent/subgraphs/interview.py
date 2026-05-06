@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
-from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
@@ -26,7 +26,18 @@ from create_skill_agent.tools import (
 )
 
 
-def build_interview_subgraph(model: BaseChatModel):
+def build_interview_subgraph(
+    model: BaseChatModel,
+    *,
+    checkpointer: BaseCheckpointSaver | None = None,
+):
+    """Build the interview subgraph.
+
+    `checkpointer` is `None` by default so that, when this subgraph is added as
+    a node in a parent graph, it inherits the parent's checkpointer (the
+    LangGraph platform's persistence). Tests that invoke the subgraph in
+    isolation should pass an explicit `InMemorySaver()` to enable interrupts.
+    """
     bound = model.bind_tools([AskQuestionArgs, FinalizeIntentArgs])
     system = SystemMessage(content=load_prompt("interview_system"))
 
@@ -84,4 +95,4 @@ def build_interview_subgraph(model: BaseChatModel):
         {END: END, "wait_answer": "wait_answer"},
     )
     builder.add_edge("wait_answer", "ask_or_finalize")
-    return builder.compile(checkpointer=InMemorySaver())
+    return builder.compile(checkpointer=checkpointer)

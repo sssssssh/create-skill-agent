@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from langchain_core.language_models import BaseChatModel
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 
 from create_skill_agent.config import load_config
@@ -14,16 +15,21 @@ from create_skill_agent.subgraphs.interview import build_interview_subgraph
 from create_skill_agent.subgraphs.review import build_review_subgraph
 
 
-def build_graph(model: BaseChatModel | None = None):
+def build_graph(
+    model: BaseChatModel | None = None,
+    *,
+    checkpointer: BaseCheckpointSaver | None = None,
+):
     """Compile the main graph.
 
-    `model` is optional: if omitted, the model is created from env config via
-    `make_model(config.model_name)`. Pass an explicit model in tests to inject
-    a FakeChatModel.
+    `model` defaults to the one configured in env. Pass an explicit model in
+    tests to inject a FakeChatModel.
 
-    No checkpointer is attached here. When run inside LangGraph Server the
-    platform provides a checkpointer; for local invocation, callers should
-    rebuild with their own (`StateGraph(...).compile(checkpointer=...)`).
+    `checkpointer` defaults to `None` so the LangGraph platform's checkpointer
+    takes over in production. Tests and local-invocation callers should pass
+    an explicit `InMemorySaver()` to enable `interrupt()` / `Command(resume=)`.
+    Subgraphs receive `None` and inherit whichever checkpointer the parent
+    ends up using.
     """
     if model is None:
         cfg = load_config()
@@ -43,7 +49,7 @@ def build_graph(model: BaseChatModel | None = None):
     builder.add_edge("generate", "review")
     builder.add_edge("review", "persist")
     builder.add_edge("persist", END)
-    return builder.compile()
+    return builder.compile(checkpointer=checkpointer)
 
 
 # `langgraph.json` references this `build_graph` factory by name, so the graph

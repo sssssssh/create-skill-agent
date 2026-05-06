@@ -1,4 +1,5 @@
 from langchain_core.messages import AIMessage
+from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
 from create_skill_agent.subgraphs.interview import build_interview_subgraph
@@ -33,7 +34,7 @@ def test_interview_one_question_then_finalize(fake_model_factory):
             _ai_tool_call(TOOL_FINALIZE_INTENT, {"intent": INTENT}),
         ]
     )
-    graph = build_interview_subgraph(model)
+    graph = build_interview_subgraph(model, checkpointer=InMemorySaver())
 
     config = {"configurable": {"thread_id": "t1"}}
     initial = {"interview_messages": [], "interview_complete": False}
@@ -55,7 +56,7 @@ def test_interview_two_rounds(fake_model_factory):
             _ai_tool_call(TOOL_FINALIZE_INTENT, {"intent": INTENT}),
         ]
     )
-    graph = build_interview_subgraph(model)
+    graph = build_interview_subgraph(model, checkpointer=InMemorySaver())
     config = {"configurable": {"thread_id": "t2"}}
 
     graph.invoke({"interview_messages": [], "interview_complete": False}, config=config)

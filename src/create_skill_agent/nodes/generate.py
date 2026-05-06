@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import json
 
-from typing import Any
-
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from langchain_core.messages.tool import ToolCall
 
 from create_skill_agent.llm import load_prompt
 from create_skill_agent.state import State
@@ -61,7 +60,7 @@ def make_generate_node(model: BaseChatModel):
     return generate
 
 
-def _extract_files_call(msg: AIMessage) -> Any | None:
+def _extract_files_call(msg: AIMessage) -> ToolCall | None:
     for tc in msg.tool_calls or []:
         if tc["name"] == TOOL_PRODUCE_FILES:
             return tc

@@ -1,4 +1,5 @@
 from langchain_core.messages import AIMessage
+from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
 from create_skill_agent.subgraphs.review import build_review_subgraph
@@ -18,7 +19,7 @@ def _tc(name: str, args: dict) -> AIMessage:
 
 def test_first_feedback_approves(fake_model_factory):
     model = fake_model_factory([_tc(TOOL_APPROVE, {})])
-    graph = build_review_subgraph(model)
+    graph = build_review_subgraph(model, checkpointer=InMemorySaver())
     config = {"configurable": {"thread_id": "rev1"}}
     initial = {
         "skill_files": {"SKILL.md": "x"},
@@ -40,7 +41,7 @@ def test_one_revision_then_approve(fake_model_factory):
             _tc(TOOL_APPROVE, {}),
         ]
     )
-    graph = build_review_subgraph(model)
+    graph = build_review_subgraph(model, checkpointer=InMemorySaver())
     config = {"configurable": {"thread_id": "rev2"}}
     initial = {
         "skill_files": {"SKILL.md": "v1"},
@@ -68,7 +69,7 @@ def test_max_revisions_force_exit(fake_model_factory):
             _tc(TOOL_PRODUCE_FILES, {"files": [{"path": "SKILL.md", "content": "v3"}]}),
         ]
     )
-    graph = build_review_subgraph(model)
+    graph = build_review_subgraph(model, checkpointer=InMemorySaver())
     config = {"configurable": {"thread_id": "rev3"}}
     initial = {
         "skill_files": {"SKILL.md": "v1"},

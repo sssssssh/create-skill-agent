@@ -1,20 +1,10 @@
-"""End-to-end test of the full graph using a scripted FakeChatModel.
-
-The main `build_graph()` does not attach a checkpointer (LangGraph Server
-provides one in production). For the E2E test we rebuild the same wiring
-with `InMemorySaver` so `interrupt() / Command(resume=)` work locally.
-"""
+"""End-to-end test of the full graph using a scripted FakeChatModel."""
 
 from langchain_core.messages import AIMessage
 from langgraph.checkpoint.memory import InMemorySaver
-from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command
 
-from create_skill_agent.nodes.generate import make_generate_node
-from create_skill_agent.nodes.persist import persist as persist_node
-from create_skill_agent.state import State
-from create_skill_agent.subgraphs.interview import build_interview_subgraph
-from create_skill_agent.subgraphs.review import build_review_subgraph
+from create_skill_agent.graph import build_graph
 from create_skill_agent.tools import (
     TOOL_APPROVE,
     TOOL_ASK_QUESTION,
@@ -44,20 +34,6 @@ INTENT = {
 }
 
 
-def _build_test_graph(model):
-    b = StateGraph(State)
-    b.add_node("interview", build_interview_subgraph(model))
-    b.add_node("generate", make_generate_node(model))
-    b.add_node("review", build_review_subgraph(model))
-    b.add_node("persist", persist_node)
-    b.add_edge(START, "interview")
-    b.add_edge("interview", "generate")
-    b.add_edge("generate", "review")
-    b.add_edge("review", "persist")
-    b.add_edge("persist", END)
-    return b.compile(checkpointer=InMemorySaver())
-
-
 def test_full_flow_one_question_then_approve(fake_model_factory, tmp_path):
     model = fake_model_factory(
         [
@@ -83,8 +59,8 @@ def test_full_flow_one_question_then_approve(fake_model_factory, tmp_path):
             _tc(TOOL_APPROVE, {}),
         ]
     )
-    graph = _build_test_graph(model)
 
+    graph = build_graph(model=model, checkpointer=InMemorySaver())
     cfg = {"configurable": {"thread_id": "e2e-1"}}
     initial = {
         "interview_messages": [],
@@ -98,9 +74,9 @@ def test_full_flow_one_question_then_approve(fake_model_factory, tmp_path):
         "persisted_paths": [],
     }
 
-    # Run 1: stops at interview interrupt.
+    # Run 1: stops at the interview interrupt.
     graph.invoke(initial, config=cfg)
-    # Resume with answer to interview question.
+    # Resume with answer to the interview question.
     graph.invoke(Command(resume="It manages .env files."), config=cfg)
     # After finalize -> generate -> review interrupts; resume with approval.
     final = graph.invoke(Command(resume="lgtm"), config=cfg)

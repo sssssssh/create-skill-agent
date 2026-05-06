@@ -64,3 +64,23 @@ TOOL_FINALIZE_INTENT = "FinalizeIntentArgs"
 TOOL_PRODUCE_FILES = "ProduceSkillFilesArgs"
 TOOL_APPROVE = "ApproveArgs"
 TOOL_REQUEST_REVISION = "RequestRevisionArgs"
+
+
+# bind_tools derives a tool's name from `model_json_schema()["title"]`, which
+# defaults to the pydantic class name. These import-time assertions make the
+# contract loud: if anyone customizes a schema's title (e.g. via
+# `model_config = ConfigDict(title=...)`) the constants above must be updated.
+def _assert_tool_name(cls: type[BaseModel], expected: str) -> None:
+    actual = cls.model_json_schema().get("title")
+    if actual != expected:
+        raise AssertionError(
+            f"{cls.__name__}.model_json_schema()['title']={actual!r} "
+            f"but constant is {expected!r}; update tools.py."
+        )
+
+
+_assert_tool_name(AskQuestionArgs, TOOL_ASK_QUESTION)
+_assert_tool_name(FinalizeIntentArgs, TOOL_FINALIZE_INTENT)
+_assert_tool_name(ProduceSkillFilesArgs, TOOL_PRODUCE_FILES)
+_assert_tool_name(ApproveArgs, TOOL_APPROVE)
+_assert_tool_name(RequestRevisionArgs, TOOL_REQUEST_REVISION)
